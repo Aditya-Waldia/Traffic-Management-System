@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Traffic Management System — Pro</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Leaflet (map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Socket.io client (for real-time backend) -->
+  <script src="/socket.io/socket.io.js"></script>
+
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">🚦</div>
+        <div class="brand-text">Traffic Pro</div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-target="dashboard">Dashboard</button>
+        <button class="nav-btn" data-target="manage">Manage</button>
+        <button class="nav-btn" data-target="analytics">Analytics</button>
+        <button class="nav-btn" data-target="map">Map</button>
+        <button class="nav-btn" data-target="reports">Reports</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="switch">
+          <input id="themeToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+        <small>Dark Mode</small>
+        <button id="logoutBtn" class="ghost">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div class="header-left">
+          <h1 id="pageTitle">Dashboard</h1>
+          <div class="meta">
+            <span id="clock">--:--:--</span>
+            <span id="date">—</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="user">Welcome, <strong id="userName">Guest</strong> • <span id="roleTag">—</span></div>
+        </div>
+      </header>
+
+      <section id="dashboard" class="pane active">
+        <div class="cards">
+          <div class="card">
+            <div class="card-title">Total Vehicles</div>
+            <div class="card-value" id="totalCount">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Pending</div>
+            <div class="card-value" id="pendingCount">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Passed</div>
+            <div class="card-value" id="passedCount">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Active Officers</div>
+            <div class="card-value" id="activeUsersCount">0</div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button id="quickAddBtn">➕ Add Vehicle</button>
+          <button id="viewManageBtn" class="ghost">Manage Vehicles</button>
+        </div>
+
+        <div class="note">Pro tips: Use Reports to export PDFs. Map pins are automatically generated when adding vehicles (you can edit coordinates).</div>
+      </section>
+
+      <section id="manage" class="pane">
+        <div class="manage-top">
+          <div class="search-filter">
+            <input id="searchInput" placeholder="Search by ID or Type..." />
+            <select id="statusFilter">
+              <option value="all">All statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Passed">Passed</option>
+            </select>
+            <select id="sortSelect">
+              <option value="priority_desc">Priority ↑</option>
+              <option value="priority_asc">Priority ↓</option>
+              <option value="time_desc">Newest</option>
+              <option value="time_asc">Oldest</option>
+            </select>
+          </div>
+
+          <div class="add-panel">
+            <button id="toggleAddForm">Add Vehicle</button>
+            <div class="add-form hidden" id="addForm">
+              <input id="vehicleId" placeholder="Vehicle ID" />
+              <input id="vehicleType" placeholder="Vehicle Type" />
+              <input id="vehiclePriority" type="number" min="1" max="10" placeholder="Priority (1-10)" />
+              <input id="vehicleLat" type="number" step="any" placeholder="Latitude (optional)" />
+              <input id="vehicleLng" type="number" step="any" placeholder="Longitude (optional)" />
+              <div class="add-actions">
+                <button id="addVehicleBtn">Add</button>
+                <button id="cancelAddBtn" class="ghost">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tableWrap" class="table-wrap">
+          <table id="vehiclesTable">
+            <thead>
+              <tr>
+                <th>ID</th><th>Type</th><th>Priority</th><th>Time</th><th>Lat</th><th>Lng</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="pagination" class="pagination"></div>
+        </div>
+      </section>
+
+      <section id="analytics" class="pane">
+        <div class="analytics-grid">
+          <div class="chart-card">
+            <canvas id="typeChart"></canvas>
+          </div>
+          <div class="chart-card">
+            <canvas id="statusChart"></canvas>
+          </div>
+          <div class="chart-card full">
+            <canvas id="priorityChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section id="map" class="pane">
+        <div id="mapWrap">
+          <div id="mapid" style="width:100%;height:520px;border-radius:12px"></div>
+        </div>
+      </section>
+
+      <section id="reports" class="pane">
+        <div class="reports-actions">
+          <button id="exportPDFBtn">Export Today's PDF Report</button>
+          <button id="syncBtn" class="ghost">Sync to Server</button>
+        </div>
+        <div id="reportPreview" class="report-preview"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <div id="modalMessage" class="modal-body"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="ghost">Cancel</button>
+        <button id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loginOverlay" class="overlay">
+    <div class="login-card">
+      <h2>Sign In / Sign Up</h2>
+      <input id="loginName" placeholder="Username" />
+      <input id="loginPass" placeholder="Password" type="password" />
+      <select id="roleSelect">
+        <option value="Officer">Officer</option>
+        <option value="Admin">Admin</option>
+      </select>
+      <div class="login-actions">
+        <button id="doSignup" class="ghost">Sign Up</button>
+        <button id="doLogin">Login</button>
+      </div>
+      <div id="loginErr" class="error"></div>
+      <div class="hint">Default demo account: <strong>Aditya / Aditya</strong></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
